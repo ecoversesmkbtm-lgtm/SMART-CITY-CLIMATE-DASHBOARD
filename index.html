@@ -1,0 +1,700 @@
+
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Smart City Climate Dashboard — SDG 11 & 13</title>
+  <meta name="description" content="A web app aligned to SDG 11 (Sustainable Cities) and SDG 13 (Climate Action) with a CO₂ calculator, eco-action tracker, charts, and a learning quiz." />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --bg:#0b1020; /* deep navy */
+      --card:#121935; /* card */
+      --muted:#93a4c3;
+      --brand:#51d4a9; /* mint */
+      --brand-2:#62a8ff; /* blue */
+      --text:#e8eefc;
+      --warn:#ffb84d;
+      --accent:#f05a7e;
+      --ring: 0 0 0 3px rgba(98,168,255,.35);
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0; font-family:Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial, "Apple Color Emoji","Segoe UI Emoji";
+      background: radial-gradient(1200px 700px at 70% -10%, rgba(98,168,255,.15), transparent 60%),
+                  radial-gradient(800px 600px at -10% 20%, rgba(81,212,169,.12), transparent 50%),
+                  var(--bg);
+      color:var(--text);
+    }
+    header{
+      position:sticky; top:0; z-index:20; backdrop-filter: blur(10px);
+      background: linear-gradient(180deg, rgba(11,16,32,.9), rgba(11,16,32,.75));
+      border-bottom:1px solid rgba(255,255,255,.06);
+    }
+    .wrap{max-width:1100px; margin:0 auto; padding:16px;}
+    .brand{display:flex; align-items:center; gap:12px}
+    .logo{width:36px; height:36px; display:grid; place-items:center; border-radius:10px; background:linear-gradient(135deg, var(--brand), var(--brand-2)); box-shadow: 0 10px 30px rgba(81,212,169,.25)}
+    .logo svg{filter:drop-shadow(0 4px 10px rgba(0,0,0,.35))}
+    h1{font-size:clamp(18px,2.2vw,24px); margin:0}
+    .sdg-badges{display:flex; gap:8px; flex-wrap:wrap}
+    .badge{font-size:12px; letter-spacing:.3px; padding:6px 10px; border-radius:999px; background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.08)}
+
+    nav{margin-top:12px; display:flex; gap:8px; flex-wrap:wrap; align-items:center}
+    .tab{appearance:none; border:1px solid rgba(255,255,255,.1); background:rgba(255,255,255,.04); color:var(--text); padding:10px 14px; border-radius:12px; cursor:pointer; font-weight:600}
+    .tab[aria-selected="true"], .tab:focus-visible{outline:none; box-shadow:var(--ring); border-color:transparent; background:linear-gradient(135deg, rgba(98,168,255,.18), rgba(81,212,169,.14))}
+
+    main{padding:24px 0 80px}
+    .grid{display:grid; gap:16px}
+    @media(min-width:900px){.grid{grid-template-columns: repeat(12, 1fr)}}
+    .card{background:linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.02)); border:1px solid rgba(255,255,255,.08); border-radius:18px; padding:16px; box-shadow: 0 10px 30px rgba(0,0,0,.18); transition: opacity .35s ease, transform .35s ease; opacity:0; transform: translateY(10px); }
+    .card.show{opacity:1; transform: translateY(0); }
+    .card h2{margin:.2rem 0 .6rem; font-size:18px}
+    .muted{color:var(--muted)}
+
+    .kpi{display:flex; align-items:flex-end; gap:10px}
+    .kpi .value{font-size:32px; font-weight:800}
+    .kpi .unit{font-size:13px; color:var(--muted)}
+
+    .row{display:flex; gap:10px; flex-wrap:wrap}
+    input, select, button, textarea{font:inherit; color:inherit}
+    input[type="number"], input[type="text"], select{
+      background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.1); border-radius:12px; padding:10px 12px; width:100%;
+    }
+    input[type="number"]:focus, input[type="text"]:focus, select:focus{outline:none; box-shadow:var(--ring)}
+    label{font-size:13px; color:var(--muted)}
+    .btn{display:inline-flex; align-items:center; gap:8px; background:linear-gradient(135deg, var(--brand-2), var(--brand)); border:none; color:#07121f; font-weight:800; padding:10px 14px; border-radius:12px; cursor:pointer}
+    .btn.secondary{background:transparent; color:var(--text); border:1px solid rgba(255,255,255,.14)}
+
+    .progress{height:10px; background:rgba(255,255,255,.08); border-radius:999px; overflow:hidden}
+    .bar{height:100%; width:0%; background:linear-gradient(90deg, var(--brand), var(--brand-2))}
+
+    footer{position:fixed; left:0; right:0; bottom:0; border-top:1px solid rgba(255,255,255,.08); background:linear-gradient(180deg, rgba(11,16,32,.9), rgba(11,16,32,.92));}
+    .foot{max-width:1100px; margin:0 auto; padding:10px 16px; display:flex; gap:10px; align-items:center; justify-content:space-between; font-size:13px; color:var(--muted)}
+    a{color:var(--brand-2); text-decoration:none}
+    .pill{padding:4px 10px; border-radius:999px; background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.08)}
+
+    .sr-only{position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0}
+
+    :root { --surface: rgba(255,255,255,.06); --border: rgba(255,255,255,.08); }
+    .tab{ transition: background .25s ease, transform .2s ease, box-shadow .25s ease; }
+    .tab[aria-selected="true"]{ background: linear-gradient(135deg, #4a90e2, #62a8ff); color:#fff; box-shadow: 0 0 12px rgba(98,168,255,.55); transform: translateY(-1px); }
+    .tabpane[hidden]{ display:none !important; }
+    .btn:hover{ filter:brightness(1.05); transform:translateY(-1px); }
+    .theme-toggle{ margin-left:auto; }
+
+    :root.light { --bg:#f6f8ff; --text:#0b1020; --muted:#4b5b7e; --surface: rgba(0,0,0,.04); --border: rgba(0,0,0,.08); --card:#ffffff; }
+    :root.light body { color:var(--text); background: linear-gradient(180deg,#f6f8ff,#eef3ff); }
+    :root.light .card, :root.light .badge, :root.light .pill { background: var(--surface); border-color: var(--border); color: var(--text); }
+
+    #introModal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;z-index:50}
+    #introModal .modal{background:#fff;color:#000;padding:20px;border-radius:12px;max-width:440px;box-shadow:0 10px 30px rgba(0,0,0,.25);text-align:center}
+    #introModal button{margin-top:14px;padding:10px 14px;border:none;border-radius:10px;background:#4a90e2;color:#fff;cursor:pointer}
+
+    #confettiCanvas{position:fixed;inset:0;pointer-events:none;z-index:60}
+
+    @media (prefers-reduced-motion: reduce) {
+      * { transition: none !important; animation: none !important; }
+    }
+  </style>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js" defer></script>
+</head>
+<body>
+  <canvas id="confettiCanvas" aria-hidden="true"></canvas>
+  <div id="introModal" role="dialog" aria-modal="true" aria-labelledby="introTitle">
+    <div class="modal">
+      <h2 id="introTitle">Welcome to Smart City Climate Dashboard</h2>
+      <p>Explore the Dashboard, Eco-Action Tracker, CO₂ Calculator & Quiz. Data works offline for demo lighting.</p>
+      <button id="startAppBtn" aria-label="Start using app">Start now</button>
+    </div>
+  </div>
+
+  <header>
+    <div class="wrap">
+      <div class="brand"><div class="logo">🌍</div>
+        <div>
+          <h1>Smart City Climate Dashboard</h1>
+          <div class="sdg-badges" aria-label="Aligned SDGs">
+            <span class="badge" title="SDG 9: Industry, Innovation & Infrastructure">SDG 9</span>
+            <span class="badge" title="SDG 11: Sustainable Cities & Communities">SDG 11</span>
+            <span class="badge" title="SDG 13: Climate Action">SDG 13</span>
+          </div>
+        </div>
+      </div>
+      <nav aria-label="Sections">
+        <button class="tab" data-tab="dashboard" aria-selected="true">Dashboard</button>
+        <button class="tab" data-tab="actions">Eco-Action Tracker</button>
+        <button class="tab" data-tab="calculator">CO₂ Calculator</button>
+        <button class="tab" data-tab="quiz">Quiz</button>
+        <button class="tab" data-tab="about">About</button>
+        <button class="tab theme-toggle" id="themeToggle" aria-pressed="false" title="Toggle theme">🌓 Theme</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section id="dashboard" class="tabpane" role="region" aria-labelledby="dashboard-tab">
+      <div class="grid">
+        <div class="card" style="grid-column: span 12;">
+          <h2>City Data</h2>
+          <p class="muted">A quick look at temperature trend and community energy savings. Data below is sample/offline so the app works without internet. You may replace with real API data for better view.</p>
+          <div class="row">
+            <div class="card" style="flex:1; min-width:240px;">
+              <div class="kpi" aria-live="polite">
+                <div class="value" id="kpi-temp">28</div>
+                <div class="unit">°C <span class="muted">avg today</span></div>
+              </div>
+              <canvas id="tempChart" height="120" aria-label="Temperature this week" role="img"></canvas>
+            </div>
+            <div class="card" style="flex:1; min-width:260px;">
+              <div class="kpi">
+                <div class="value" id="kpi-saved">1.24</div>
+                <div class="unit">tCO₂e <span class="muted">community saved</span></div>
+              </div>
+              <canvas id="savingsChart" height="120" aria-label="Community emissions saved" role="img"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="grid-column: span 12;">
+          <h2>Transport Mix</h2>
+          <p class="muted">
+            Encouraging public transport and cycling supports SDG 9 (modern transport depends on and drives innovation, technology, and infrastructure development), 
+            SDG 11 (inclusive, sustainable cities) and SDG 13 (lower emissions).
+          </p>
+          <canvas id="transportChart" height="120" aria-label="Transport modes share" role="img"></canvas>
+        </div>
+        <div class="card" style="grid-column: span 12;">
+          <h2>Innovation & Infrastructure (SDG 9)</h2>
+          <p class="muted">Modern, Resilient transport infrastructure, Clean tech adoption.</p>
+
+          <div class="row" style="margin-bottom:12px">
+            <div class="card" style="flex:1; min-width:180px;">
+              <div class="kpi"><div class="value" id="kpi-ev">24</div><div class="unit">EV chargers</div></div>
+              <p class="muted">Public chargers installed</p>
+            </div>
+            <div class="card" style="flex:1; min-width:180px;">
+              <div class="kpi"><div class="value" id="kpi-smart">18</div><div class="unit">smart lights</div></div>
+              <p class="muted">AI traffic signals live</p>
+            </div>
+            <div class="card" style="flex:1; min-width:180px;">
+              <div class="kpi"><div class="value" id="kpi-solar">1</div><div class="unit">solar depot</div></div>
+              <p class="muted">Solar-powered bus depot</p>
+            </div>
+            <div class="card" style="flex:1; min-width:180px;">
+              <div class="kpi"><div class="value" id="kpi-bikelanes">35</div><div class="unit">km</div></div>
+              <p class="muted">Protected bike lanes</p>
+            </div>
+          </div>
+
+          <canvas id="sdg9Chart" height="120" aria-label="SDG 9 infrastructure mix" role="img"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <section id="actions" class="tabpane" hidden>
+      <div class="grid">
+        <div class="card" style="grid-column: span 12;">
+          <h2>Eco-Action Tracker</h2>
+          <p class="muted">Tick your daily actions. Your score and impact are saved on this device (localStorage).</p>
+          <div class="row">
+            <div class="card" style="flex:1; min-width:260px;">
+              <form id="actionsForm" class="row" aria-describedby="actionHelp">
+                <div id="actionHelp" class="sr-only">Select the actions you completed today.</div>
+                <label><input type="checkbox" name="a" value="bike"> Cycled or walked instead of car (+10)</label>
+                <label><input type="checkbox" name="a" value="bus"> Used public transport (+8)</label>
+                <label><input type="checkbox" name="a" value="lights"> Turned off unused lights (+4)</label>
+                <label><input type="checkbox" name="a" value="ac"> Set A/C to 24–26°C (+5)</label>
+                <label><input type="checkbox" name="a" value="meatless"> Ate a meat-free meal (+6)</label>
+                <label><input type="checkbox" name="a" value="recycle"> Recycled plastics/paper (+5)</label>
+                <label><input type="checkbox" name="a" value="refill"> Used a refill bottle (+3)</label>
+              </form>
+              <div class="row" style="margin-top:10px">
+                <button class="btn" id="saveActions">Save Today</button>
+                <button class="btn secondary" id="resetActions">Reset</button>
+              </div>
+            </div>
+            <div class="card" style="flex:1; min-width:260px;">
+              <h3 style="margin-top:0">Your Streak</h3>
+              <div class="kpi"><div class="value" id="streak">0</div><div class="unit">days</div></div>
+              <h3>Total Points</h3>
+              <div class="progress" aria-label="Progress toward 500 points">
+                <div class="bar" id="pointsBar"></div>
+              </div>
+              <p class="muted"><span id="points">0</span> / 500 pts</p>
+              <canvas id="actionsChart" height="120" aria-label="Actions trend" role="img"></canvas>
+
+              <!-- Leaderboard and CSV -->
+              <hr style="border-color:rgba(255,255,255,.15); border-style:solid; border-width:1px 0 0; margin:12px 0">
+              <h3 style="margin:.5rem 0">Leaderboard (this device)</h3>
+              <div class="row" style="align-items:center">
+                <input id="playerName" type="text" placeholder="Your name" style="max-width:220px">
+                <button class="btn" id="submitScore">Submit Points</button>
+                <button class="btn secondary" id="downloadCSV">Download CSV</button>
+              </div>
+              <ol id="leaderboard" class="muted" style="margin:.5rem 0 0 1rem"></ol>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="calculator" class="tabpane" hidden>
+      <div class="grid">
+        <div class="card" style="grid-column: span 12;">
+          <h2>CO₂ Calculator</h2>
+          <p class="muted">Estimate your monthly emissions. Factors are approximate and editable.</p>
+          <div class="row">
+            <div class="card" style="flex:1; min-width:280px;">
+              <div class="row">
+                <div style="flex:1; min-width:140px">
+                  <label for="kmCar">Car travel (km/month)</label>
+                  <input id="kmCar" type="number" min="0" value="200" />
+                </div>
+                <div style="flex:1; min-width:140px">
+                  <label for="kmBus">Bus/Train (km/month)</label>
+                  <input id="kmBus" type="number" min="0" value="100" />
+                </div>
+              </div>
+              <div class="row">
+                <div style="flex:1; min-width:140px">
+                  <label for="kwh">Electricity (kWh/month)</label>
+                  <input id="kwh" type="number" min="0" value="250" />
+                </div>
+                <div style="flex:1; min-width:140px">
+                  <label for="meat">Meat meals (per week)</label>
+                  <input id="meat" type="number" min="0" value="7" />
+                </div>
+              </div>
+              <details style="margin-top:8px">
+                <summary>Emission factors (editable)</summary>
+                <div class="row">
+                  <div style="flex:1; min-width:140px">
+                    <label for="fCar">Car kg CO₂ / km</label>
+                    <input id="fCar" type="number" step="0.001" value="0.192" />
+                  </div>
+                  <div style="flex:1; min-width:140px">
+                    <label for="fBus">Bus/Train kg CO₂ / km</label>
+                    <input id="fBus" type="number" step="0.001" value="0.045" />
+                  </div>
+                  <div style="flex:1; min-width:140px">
+                    <label for="fKwh">Electricity kg CO₂ / kWh</label>
+                    <input id="fKwh" type="number" step="0.01" value="0.60" />
+                  </div>
+                  <div style="flex:1; min-width:140px">
+                    <label for="fMeat">Meat meal kg CO₂</label>
+                    <input id="fMeat" type="number" step="0.1" value="5.0" />
+                  </div>
+                </div>
+              </details>
+              <div class="row" style="margin-top:10px">
+                <button class="btn" id="calcBtn">Calculate</button>
+                <button class="btn secondary" id="clearCalc">Clear</button>
+              </div>
+            </div>
+            <div class="card" style="flex:1; min-width:280px;">
+              <h3 style="margin-top:0">Your Results</h3>
+              <div class="kpi"><div class="value" id="totalCO2">0.00</div><div class="unit">kg CO₂ / month</div></div>
+              <canvas id="co2Chart" height="150" aria-label="CO₂ breakdown" role="img"></canvas>
+              <p class="muted" id="tips"></p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="quiz" class="tabpane" hidden>
+      <div class="grid">
+        <div class="card" style="grid-column: span 12;">
+          <h2>Sustainable Development Goals Learning Quiz</h2>
+          <p class="muted">Test your knowledge on Good Health & Well-Being, Quality Education, Affordable & Clean Energy, Sustainable Cities & Communities, Climate Action, and Industry, Innovation & Infrastructure.</p>
+          <div id="quizBox"></div>
+          <div class="row" style="margin-top:10px">
+            <button class="btn" id="submitQuiz">Submit</button>
+            <button class="btn secondary" id="resetQuiz">Reset</button>
+          </div>
+          <p class="muted" id="quizResult" aria-live="polite"></p>
+        </div>
+      </div>
+    </section>
+
+    <section id="about" class="tabpane" hidden>
+      <div class="grid">
+        <div class="card" style="grid-column: span 12;">
+          <h2>About This Project</h2>
+          <p><strong>Inventor:</strong> Built by <strong>NEKASH A/L KOMARAJEEVEN</strong> from <strong> SMK BANDAR TASEK MUTIARA,PULAU PINANG</strong>
+          <p><strong>Purpose:</strong> Demonstrate a student-built, offline-friendly web app aligning with <strong>SDG 9</strong> (Industry,Innovation and Infrastructure) <strong>SDG 11</strong> (Sustainable Cities & Communities) and <strong>SDG 13</strong> (Climate Action)which forms a <strong>SMART CITY DASHBOARD</strong>.</p>
+          <ul>
+            <li><strong>SDG  9:</strong> Promoted via use of web technologies, real-time APIs, and mapping tools. Promotes innovative digital solutions for urban challenges</li>
+            <li><strong>SDG 11:</strong> Promoted via transport mix, eco-habits, and city dashboard views.</li>
+            <li><strong>SDG 13:</strong> Promoted via emissions calculator, savings visualization, and learning quiz.</li>
+          </ul>
+          <p><strong>Other Benefits:</strong>
+          <ul>
+             <li><strong>SDG  3:</strong> Promoted via Air quality & CO₂ data indirectly link to public health. Cleaner cities improve overall well-being.</li>
+            <li><strong>SDG  4:</strong> Educates users on sustainability, climate, and energy. Interactive charts and graphs create awareness among students.</li>
+            <li><strong>SDG  7:</strong> Promoted via energy efficiency in urban areas.</li>
+          <p class="muted">Enhancements you can add: real weather/air-quality APIs, a city map (Leaflet), service worker for offline caching, and a leaderboard backed by a database.</p>
+          <p class="pill">Built with HTML, CSS, and JavaScript. Charts powered by Chart.js.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="foot">
+      <span>© <span id="year"></span> Smart City Climate Dashboard</span>
+      <span>Made for SDG 9, 11 & 13 • <span class="pill">Student Edition</span></span>
+    </div>
+  </footer>
+
+  <script>
+    const $ = (sel, el=document) => el.querySelector(sel);
+    const $$ = (sel, el=document) => [...el.querySelectorAll(sel)];
+    const root = document.documentElement;
+
+    /* Year */
+    $('#year').textContent = new Date().getFullYear();
+
+    const tabs = $$('.tab');
+    const panes = $$('.tabpane');
+
+    function showCards(section){
+      section.querySelectorAll('.card').forEach((c,i)=>{
+        c.classList.remove('show');
+        setTimeout(()=>c.classList.add('show'), 80*i);
+      });
+    }
+
+    tabs.forEach(btn=> {
+      // theme toggle has no data-tab
+      if (!btn.dataset.tab) return;
+      btn.addEventListener('click', ()=>{
+        tabs.forEach(t=>t.setAttribute('aria-selected','false'));
+        btn.setAttribute('aria-selected','true');
+        const id = btn.dataset.tab;
+        panes.forEach(p=> p.hidden = p.id !== id);
+        const visible = $('#'+id);
+        if (visible) showCards(visible);
+        setTimeout(()=>{ Object.values(charts).forEach(ch=> ch && ch.resize && ch.resize()); }, 60);
+      });
+    });
+
+    $('#startAppBtn').addEventListener('click', ()=> $('#introModal').style.display='none');
+
+    (function initTheme(){
+      const saved = localStorage.getItem('theme') || (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+      if (saved === 'light') root.classList.add('light');
+      const btn = $('#themeToggle');
+      const setPressed = () => btn.setAttribute('aria-pressed', root.classList.contains('light') ? 'true' : 'false');
+      setPressed();
+      btn.addEventListener('click', ()=>{
+        root.classList.toggle('light');
+        localStorage.setItem('theme', root.classList.contains('light') ? 'light' : 'dark');
+        setPressed();
+      });
+    })();
+
+    const sampleTemps = [27,28,29,30,29,28,27];
+    const communitySaved = [0.2, 0.35, 0.5, 0.7, 0.9, 1.05, 1.24]; // tonnes CO2e
+    const transportMix = { labels:['Car','Bus/Train','Cycling/Walk'], data:[48,32,20] };
+
+    const charts = {};
+    function initCharts(){
+      const tc = document.getElementById('tempChart');
+      const sc = document.getElementById('savingsChart');
+      const tr = document.getElementById('transportChart');
+
+      charts.temp = new Chart(tc, { type:'line', data:{ labels:['Mon','Tue','Wed','Thu','Fri','Sat','Sun'], datasets:[{ label:'°C', data: sampleTemps.slice(), tension:.35, fill:false }]}, options:{ plugins:{legend:{display:false}}, scales:{ y:{ grid:{color:'rgba(255,255,255,.08)'}}, x:{ grid:{display:false}}}}});
+      charts.save = new Chart(sc, { type:'bar', data:{ labels:['W1','W2','W3','W4','W5','W6','W7'], datasets:[{ label:'tCO₂e saved', data: communitySaved.slice() }]}, options:{ plugins:{legend:{display:false}}, scales:{ y:{ grid:{color:'rgba(255,255,255,.08)'}}, x:{ grid:{display:false}}}}});
+      charts.transport = new Chart(tr, { type:'doughnut', data:{ labels:transportMix.labels, datasets:[{ data:transportMix.data }]}, options:{ plugins:{legend:{position:'bottom'}}}});
+
+      const sdg9Ctx = document.getElementById('sdg9Chart').getContext('2d');
+      charts.sdg9 = new Chart(sdg9Ctx, {
+        type: 'bar',
+        data: {
+          labels: ['EV Chargers', 'Smart Lights', 'Solar Depot', 'Bike Lanes (km)'],
+          datasets: [{ label: 'Infrastructure', data: [24, 18, 1, 35], backgroundColor: 'rgba(54,162,235,0.6)', borderColor: 'rgba(54,162,235,1)', borderWidth:1 }]
+        },
+        options: { responsive: true, plugins: { legend:{ display:false } }, scales:{ y:{ beginAtZero:true } } }
+      });
+    }
+
+    function startSimulation(){
+      setInterval(()=>{
+        const arr = charts.temp?.data?.datasets?.[0]?.data;
+        if (arr) {
+          const last = arr[arr.length-1];
+          const next = +(Math.max(25, Math.min(32, (last + (Math.random()-.5)*0.7))).toFixed(1));
+          arr.shift(); arr.push(next);
+          charts.temp.update('none');
+          $('#kpi-temp').textContent = Math.round(arr.reduce((a,b)=>a+b,0)/arr.length);
+        }
+        const sv = charts.save?.data?.datasets?.[0]?.data;
+        if (sv) {
+          sv[sv.length-1] = +(sv[sv.length-1] + Math.random()*0.03).toFixed(2);
+          charts.save.update('none');
+          $('#kpi-saved').textContent = sv[sv.length-1].toFixed(2);
+        }
+      }, 2000);
+    }
+
+    const pointsMap = { bike:10, bus:8, lights:4, ac:5, meatless:6, recycle:5, refill:3 };
+    const actionsForm = document.getElementById('actionsForm');
+
+    document.getElementById('saveActions').addEventListener('click', ()=>{
+      const chosen = [...actionsForm.querySelectorAll('input:checked')].map(i=>i.value);
+      const today = new Date().toISOString().slice(0,10);
+      const log = JSON.parse(localStorage.getItem('ecoLog')||'{}');
+      log[today] = chosen;
+      localStorage.setItem('ecoLog', JSON.stringify(log));
+      actionsForm.reset();
+      restoreActions(true);
+    });
+    document.getElementById('resetActions').addEventListener('click', ()=>{
+      localStorage.removeItem('ecoLog');
+      restoreActions();
+      actionsForm.reset();
+    });
+
+    document.getElementById('downloadCSV').addEventListener('click', ()=>{
+      const log = JSON.parse(localStorage.getItem('ecoLog')||'{}');
+      const rows = [['Date','Points','Actions']];
+      Object.keys(log).sort().forEach(d=>{
+        const pts = (log[d]||[]).reduce((acc,a)=>acc+(pointsMap[a]||0),0);
+        rows.push([d, String(pts), (log[d]||[]).join('|')]);
+      });
+      const csv = rows.map(r=>r.join(',')).join('\n');
+      const blob = new Blob([csv], {type:'text/csv'});
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'eco_actions.csv';
+      a.click();
+    });
+
+    document.getElementById('submitScore').addEventListener('click', ()=>{
+      const name = (document.getElementById('playerName').value || 'Anonymous').trim().slice(0,24);
+      const total = +document.getElementById('points').textContent || 0;
+      const board = JSON.parse(localStorage.getItem('ecoLeaderboard')||'[]');
+      board.push({ name, score: total, at: Date.now() });
+      board.sort((a,b)=> b.score - a.score || a.at - b.at);
+      localStorage.setItem('ecoLeaderboard', JSON.stringify(board.slice(0,5)));
+      renderBoard();
+    });
+
+    function renderBoard(){
+      const board = JSON.parse(localStorage.getItem('ecoLeaderboard')||'[]');
+      document.getElementById('leaderboard').innerHTML = board.map((r,i)=> `<li><strong>${r.name}</strong> — ${r.score} pts</li>`).join('') || '<em>No entries yet</em>';
+    }
+
+    function animateProgress(toPct){
+      const bar = document.getElementById('pointsBar');
+      const start = parseFloat(bar.style.width) || 0;
+      const target = Math.max(0, Math.min(100, toPct));
+      const t0 = performance.now();
+      const dur = 700;
+      function step(t){
+        const p = Math.min(1, (t - t0)/dur);
+        const curr = start + (target - start)*p;
+        bar.style.width = curr + '%';
+        if (p < 1) requestAnimationFrame(step);
+      }
+      requestAnimationFrame(step);
+    }
+
+    /* Restore + recompute streak/points + chart */
+    function restoreActions(triggerCelebrate=false){
+      const log = JSON.parse(localStorage.getItem('ecoLog')||'{}');
+      const dates = Object.keys(log).sort();
+      // streak
+      let streak=0; let d = new Date();
+      while (true){
+        const key = d.toISOString().slice(0,10);
+        if (log[key]) { streak++; d.setDate(d.getDate()-1); } else break;
+      }
+      document.getElementById('streak').textContent = streak;
+
+      const series = dates.map(k=> (log[k]||[]).reduce((acc,a)=> acc + (pointsMap[a]||0), 0));
+      const total = series.reduce((a,b)=>a+b,0);
+      document.getElementById('points').textContent = total;
+
+      const pct = Math.min(100, Math.round(total/5)); // 500 pts target
+      animateProgress(pct);
+
+      if (triggerCelebrate && (total >= 500)) confettiBurst();
+
+      // chart
+      const ctx = document.getElementById('actionsChart');
+      if (charts.actions) charts.actions.destroy();
+      charts.actions = new Chart(ctx, { type:'line', data:{ labels: dates.map(x=>x.slice(5)), datasets:[{ label:'Daily Points', data: series, tension:.35 }]}, options:{ plugins:{legend:{display:false}}, scales:{ y:{ grid:{color:'rgba(255,255,255,.08)'}}, x:{ grid:{display:false}}}}});
+      renderBoard();
+    }
+
+    const el = id=>document.getElementById(id);
+    function calcCO2(){
+      const kmCar = +el('kmCar').value||0;
+      const kmBus = +el('kmBus').value||0;
+      const kwh   = +el('kwh').value||0;
+      const meat  = +el('meat').value||0;
+      const fCar  = +el('fCar').value||0.192;
+      const fBus  = +el('fBus').value||0.045;
+      const fKwh  = +el('fKwh').value||0.60;
+      const fMeat = +el('fMeat').value||5.0;
+
+      const car = kmCar * fCar;
+      const bus = kmBus * fBus;
+      const elec = kwh * fKwh;
+      const food = meat * 4 * fMeat; // weekly -> monthly (~4 weeks)
+      const total = car + bus + elec + food;
+
+      return { total, breakdown: { Car:car, "Bus/Train":bus, Electricity:elec, Food:food } };
+    }
+
+    function renderCO2(){
+      const { total, breakdown } = calcCO2();
+      el('totalCO2').textContent = total.toFixed(2);
+      const ctx = document.getElementById('co2Chart');
+      const labels = Object.keys(breakdown);
+      const data = Object.values(breakdown);
+      if (charts.co2) charts.co2.destroy();
+      charts.co2 = new Chart(ctx, { type:'bar', data:{ labels, datasets:[{ label:'kg CO₂ / month', data }]}, options:{ plugins:{legend:{display:false}}, scales:{ y:{ grid:{color:'rgba(255,255,255,.08)'}}, x:{ grid:{display:false}}}}});
+
+      const maxKey = labels[data.indexOf(Math.max(...data))];
+      const tip = {
+        'Electricity': 'Try 24–26°C A/C, switch to LEDs, unplug idle devices.',
+        'Car': 'Carpool, combine trips, or cycle for short distances.',
+        'Bus/Train': 'Great choice already — keep using public transport!',
+        'Food': 'Swap 2–3 meat meals with plant-based options.'
+      }[maxKey];
+      el('tips').textContent = 'Biggest source: ' + maxKey + '. Tip: ' + tip;
+    }
+    el('calcBtn').addEventListener('click', renderCO2);
+    el('clearCalc').addEventListener('click', ()=>{ ['kmCar','kmBus','kwh','meat'].forEach(k=> el(k).value = 0); renderCO2(); });
+
+    const quiz = [
+      { q:'What is one of the main goals of SDG 3?', a:['Reduce greenhouse gases','Ensure healthy lives and promote well-being','Build smart cities'], correct:1 },
+      { q:'By which year does the UN aim to ensure inclusive and equitable quality education for all?', a:['2025','2030','2050'], correct:1 },
+      { q:'Which of the following is a renewable source of energy?', a:['Nuclear energy','Solar energy','Petroleum'], correct:1 },
+      { q:'What does SDG 9 focus on?', a:['Protecting marine life','Building modern industries and infrastructure','Providing free healthcare'], correct:1 },
+      { q:'Which SDG focuses on Sustainable Cities & Communities?', a:['SDG 7','SDG 11','SDG 13'], correct:1 },
+      { q:'Setting air-conditioners to 24–26°C mainly helps to…', a:['Reduce water use','Reduce electricity & emissions','Reduce traffic'], correct:1 },
+      { q:'Which mode has the lowest emissions per km on average?', a:['Private car','Bus/Train','Short-haul flight'], correct:1 },
+      { q:'Planting trees helps climate action by…', a:['Absorbing CO₂','Producing oil','Cooling the Sun'], correct:0 }
+    ];
+
+    function buildQuiz(){
+      const box = document.getElementById('quizBox');
+      box.innerHTML = '';
+      quiz.forEach((item, i)=>{
+        const div = document.createElement('div');
+        div.className = 'card show';
+        const h = document.createElement('h3'); h.textContent = `Q${i+1}. ${item.q}`; div.appendChild(h);
+        item.a.forEach((opt, j)=>{
+          const id = `q${i}_${j}`;
+          const label = document.createElement('label');
+          label.innerHTML = `<input type="radio" name="q${i}" value="${j}"> ${opt}`;
+          div.appendChild(label);
+        });
+        box.appendChild(div);
+      });
+    }
+
+    document.getElementById('submitQuiz').addEventListener('click', () => {
+      let score = 0;
+      let answered = 0;
+
+      quiz.forEach((item, i) => {
+        const chosen = document.querySelector(`input[name=q${i}]:checked`);
+        if (chosen) {
+          answered++;
+          if (+chosen.value === item.correct) score++;
+        }
+      });
+
+      let msg = "";
+      if (answered < quiz.length) {
+        msg = `You scored ${score}/${quiz.length}. Try answering all questions!`;
+      } else {
+        if (score === quiz.length) {
+          msg = `Perfect! 🎉 You scored ${score}/${quiz.length}.`;
+          confettiBurst();
+        } else if (score >= quiz.length / 2) {
+          msg = `Great! You scored ${score}/${quiz.length}.`;
+        } else {
+          msg = `You scored ${score}/${quiz.length}. Try harder next time! 💪`;
+        }
+      }
+
+      document.getElementById('quizResult').textContent = msg;
+    });
+
+    document.getElementById('resetQuiz').addEventListener('click', ()=>{ buildQuiz(); document.getElementById('quizResult').textContent=''; });
+
+    function confettiBurst(duration=1200, count=120){
+      const canvas = document.getElementById('confettiCanvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const dpr = Math.max(1, window.devicePixelRatio || 1);
+      const W = canvas.width = Math.floor(innerWidth * dpr);
+      const H = canvas.height = Math.floor(innerHeight * dpr);
+
+      const parts = Array.from({length:count}, ()=>({
+        x: Math.random()*W, y: -20, r: 3+Math.random()*5,
+        vx: (-1+Math.random()*2)*2, vy: (2+Math.random()*3),
+        a: Math.random()*Math.PI, va: (-.2+Math.random()*.4),
+      }));
+
+      const colors = ['#62a8ff','#51d4a9','#f05a7e','#ffb84d','#b080ff'];
+
+      let start = performance.now();
+      (function tick(t){
+        ctx.clearRect(0,0,W,H);
+        parts.forEach((p,i)=>{
+          p.x += p.vx * dpr; p.y += p.vy * dpr; p.a += p.va;
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.a);
+          ctx.fillStyle = colors[i % colors.length];
+          ctx.fillRect(-p.r*dpr/2, -p.r*dpr/2, p.r*dpr, p.r*dpr);
+          ctx.restore();
+        });
+        if (t - start < duration) requestAnimationFrame(tick);
+        else ctx.clearRect(0,0,W,H);
+      })(start);
+    }
+
+    if ('serviceWorker' in navigator) {
+      const swCode = `
+        self.addEventListener('install', e => {
+          e.waitUntil(caches.open('scd-v1').then(c=>c.addAll(['./'])).then(()=>self.skipWaiting()));
+        });
+        self.addEventListener('activate', e => self.clients.claim());
+        self.addEventListener('fetch', e => {
+          e.respondWith(caches.match(e.request).then(r => r || fetch(e.request).catch(()=>caches.match('./'))));
+        });
+      `;
+      const blob = new Blob([swCode], {type:'text/javascript'});
+      const swURL = URL.createObjectURL(blob);
+      navigator.serviceWorker.register(swURL).catch(()=>{});
+    }
+
+        window.addEventListener('load', ()=>{
+      if (window.Chart) initCharts();
+      document.getElementById('kpi-temp').textContent = Math.round(sampleTemps.reduce((a,b)=>a+b,0)/sampleTemps.length);
+      document.getElementById('kpi-saved').textContent = communitySaved.at(-1).toFixed(2);
+
+      showCards(document.getElementById('dashboard'));
+
+      restoreActions();
+      buildQuiz();
+
+      startSimulation();
+
+      renderCO2();
+    });
+  </script>
+</body>
+</html>
